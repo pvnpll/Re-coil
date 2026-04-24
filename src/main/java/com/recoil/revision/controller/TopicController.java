@@ -1,15 +1,18 @@
 package com.recoil.revision.controller;
 
 
+import com.recoil.revision.dto.TopicResponseDto;
 import com.recoil.revision.model.RevisionHistory;
 import com.recoil.revision.model.Topic;
 import com.recoil.revision.services.TopicService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/topics")
@@ -26,13 +29,17 @@ public class TopicController {
 
     // Get all topics
     @GetMapping
-    public List<Topic> getAllTopics() {
-        return topicService.getAllTopics();
+    public List<TopicResponseDto> getAllTopics() {
+        return topicService.getAllTopics().stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/due")
-    public List<Topic> getDueTopics() {
-        return topicService.getDueTopics();
+    public List<TopicResponseDto> getDueTopics() {
+        return topicService.getDueTopics().stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
     }
 
     @PutMapping("/{id}/rate")
@@ -41,13 +48,17 @@ public class TopicController {
     }
 
     @GetMapping("/weak")
-    public List<Topic> getWeakTopics() {
-        return topicService.getWeakTopics();
+    public List<TopicResponseDto> getWeakTopics() {
+        return topicService.getWeakTopics().stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/subject/{subject}")
-    public List<Topic> getTopicsBySubject(@PathVariable String subject) {
-        return topicService.getTopicsBySubject(subject);
+    public List<TopicResponseDto> getTopicsBySubject(@PathVariable String subject) {
+        return topicService.getTopicsBySubject(subject).stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
     }
 
     @DeleteMapping("/{id}")
@@ -56,8 +67,10 @@ public class TopicController {
     }
 
     @GetMapping("/search")
-    public List<Topic> searchTopics(@RequestParam String name) {
-        return topicService.searchTopics(name);
+    public List<TopicResponseDto> searchTopics(@RequestParam String name) {
+        return topicService.searchTopics(name).stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/{id}/history")
@@ -66,11 +79,27 @@ public class TopicController {
     }
 
     @GetMapping("/paged")
-    public Page<Topic> getTopicsWithPagination(
+    public Page<TopicResponseDto> getTopicsWithPagination(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "nextRevisionDate") String sortBy,
             @RequestParam(defaultValue = "asc") String direction) {
-        return topicService.getTopicsWithPagination(page, size, sortBy, direction);
+        Page<Topic> topicsPage = topicService.getTopicsWithPagination(page, size, sortBy, direction);
+        List<TopicResponseDto> dtos = topicsPage.getContent().stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
+        return new PageImpl<>(dtos, topicsPage.getPageable(), topicsPage.getTotalElements());
+    }
+
+    private TopicResponseDto convertToDto(Topic topic) {
+        return new TopicResponseDto(
+                topic.getId(),
+                topic.getSubject(),
+                topic.getTopicName(),
+                topic.getRating(),
+                topic.getLastRevisedDate(),
+                topic.getNextRevisionDate(),
+                topic.getRevisionCount()
+        );
     }
 }
